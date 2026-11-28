@@ -139,6 +139,7 @@ function openProduct(id) {
   $('#pmQty').value = 1; $('#pmError').hidden = true;
   syncProduct();
   openOverlay('#productOverlay');
+  if (location.hash !== '#' + p.id) history.replaceState(null, '', '#' + p.id);
 }
 function syncProduct() {
   const { p, color, calidad, talle } = current;
@@ -366,6 +367,7 @@ function finish() {
 function openOverlay(sel) { $(sel).hidden = false; document.body.style.overflow = 'hidden'; }
 function closeOverlay(sel) {
   $(sel).hidden = true;
+  if (sel === '#productOverlay' && findProduct(decodeURIComponent(location.hash.slice(1)))) history.replaceState(null, '', location.pathname + location.search);
   if ($$('.overlay').every(o => o.hidden)) document.body.style.overflow = '';
   if (sel === '#cartOverlay' && step === 4) goStep(0);
 }
@@ -472,4 +474,15 @@ $('#fProv').innerHTML = '<option value="">Elegí…</option>' + PROVINCIAS.map(p
 ['fNombre', 'fIg', 'fDni', 'fTel', 'fEmail', 'fProv', 'fCp', 'fLocalidad', 'fDir', 'fSuc'].forEach(id => { if (checkout[id]) $('#' + id).value = checkout[id]; });
 $$('.mp-pct').forEach(s => s.textContent = Math.round(CONFIG.mercadoPago.recargo * 100));
 $('#year').textContent = new Date().getFullYear();
+const prodLink = id => `${location.origin}${location.pathname}#${id}`;
+$('#pmShare').addEventListener('click', async () => {
+  const p = current && current.p; if (!p) return;
+  const url = prodLink(p.id), title = `${tipoLabel[p.tipo]} ${p.nombre} · NX JUTSU`;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title, url }); return; } catch {} }
+  toast(await copy(url) ? '✓ Link copiado' : url);
+});
+const openFromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (findProduct(id)) openProduct(id); };
+window.addEventListener('hashchange', openFromHash);
+
 renderNuevo(); renderChips(); renderGrid(); renderCart(); goStep(0);
+openFromHash();
