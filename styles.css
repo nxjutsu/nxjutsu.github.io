@@ -429,3 +429,7 @@ a.contact-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .badge.new{left:auto;right:12px;background:var(--accent)}
 @media (max-width:860px){.nuevo{padding-top:64px}.nuevo-box{grid-template-columns:1fr;gap:28px;padding:24px}.nuevo-txt{text-align:center}.nuevo-txt p{margin:0 auto}}
 @media (max-width:520px){.nuevo-grid{gap:14px}.badge.new{top:auto;bottom:10px;right:10px}}
+
+/* Link de la prenda */
+.pm-share{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 20px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;transition:.2s}
+.pm-share:hover{color:var(--text);border-color:var(--text)}
