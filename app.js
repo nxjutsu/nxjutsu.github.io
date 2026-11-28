@@ -62,7 +62,9 @@ const ANIME_ORDER = ['Naruto', 'Attack On Titan', 'Demon Slayer', 'Dragon Ball',
 const animeRank = a => { const i = ANIME_ORDER.indexOf(a); return i < 0 ? 99 : i; };
 const ALL = (window.CATALOG || []).map((p, i) => ({ ...p, _i: i })).sort((x, y) =>
   animeRank(x.anime) - animeRank(y.anime) || (x.tipo === y.tipo ? 0 : x.tipo === 'remera' ? -1 : 1) || x._i - y._i);
-const PRODUCTS = ALL;
+const PRODUCTS = ALL.filter(p => !p.nuevo);
+const calsOf = p => p.precio ? CONFIG.calidades[p.tipo].slice(0, 1) : CONFIG.calidades[p.tipo];
+const priceOf = (p, cal) => p.precio || CONFIG.precios[p.tipo][cal];
 const findProduct = id => ALL.find(x => x.id === id);
 const state = { tipo: 'todos', anime: 'Todos', q: '', ptipo: 'todos' };
 
@@ -81,13 +83,14 @@ function cardHTML(p) {
       <img src="${main}" alt="${tipoLabel[p.tipo]} ${p.nombre} negro" loading="lazy">
       ${alt ? `<img class="alt" src="${alt}" alt="" loading="lazy">` : ''}
       <span class="badge">${tipoLabel[p.tipo]}</span>
+      ${p.nuevo ? '<span class="badge new">Nuevo</span>' : ''}
       <span class="card-quick">Elegir talle</span>
     </div>
     <div class="card-info">
       <div class="card-anime">${p.anime}</div>
       <div class="card-name">${p.nombre}</div>
       <div class="card-row">
-        <span class="card-price">${money(minPrice(p.tipo))}</span>
+        <span class="card-price">${money(p.precio || minPrice(p.tipo))}</span>
         <span class="dots">${colors.map(c => `<i class="dot ${c}" title="${c}"></i>`).join('')}</span>
       </div>
     </div>
@@ -105,6 +108,12 @@ function renderGrid() {
   $('#resultCount').textContent = `${list.length} ${list.length === 1 ? 'diseño' : 'diseños'}`;
 }
 
+function renderNuevo() {
+  const list = ALL.filter(p => p.nuevo);
+  $('#nuevo').hidden = !list.length;
+  $('#nuevoGrid').innerHTML = list.map(cardHTML).join('');
+}
+
 function setTipo(t) {
   state.tipo = t;
   $$('#tipoSeg button').forEach(b => b.classList.toggle('on', b.dataset.tipo === t));
@@ -120,10 +129,10 @@ function openProduct(id) {
   $('#pmViews').hidden = !p.frente;
   $('#pmAnime').textContent = `${tipoLabel[p.tipo]} · ${p.anime}`;
   $('#pmTitle').textContent = p.nombre;
-  const cal = CONFIG.calidades[p.tipo];
+  const cal = calsOf(p);
   $('#pmCalidadWrap').hidden = cal.length < 2;
   $('#pmCalidad').innerHTML = cal.map(c =>
-    `<button class="pill" data-cal="${c.id}">${c.label}<small>${money(CONFIG.precios[p.tipo][c.id])}</small></button>`).join('');
+    `<button class="pill" data-cal="${c.id}">${c.label}<small>${money(priceOf(p, c.id))}</small></button>`).join('');
   $('#pmColor').innerHTML = colors.map(c =>
     `<button class="swatch ${c}" data-color="${c}" aria-label="${c}" title="${c}"></button>`).join('');
   $('#pmTalle').innerHTML = CONFIG.talles.map(t => `<button class="pill" data-talle="${t}">${t}</button>`).join('');
@@ -138,8 +147,8 @@ function syncProduct() {
   $$('#pmViews button').forEach(b => b.classList.toggle('on', b.dataset.view === current.view));
   $('#pmImg').alt = `${tipoLabel[p.tipo]} ${p.nombre} ${color}`;
   $('#pmColorName').textContent = color;
-  $('#pmPrice').textContent = money(CONFIG.precios[p.tipo][calidad]);
-  { const pr = CONFIG.precios[p.tipo][calidad], mx = CONFIG.mercadoPago.cuotasMax; $('#pmCuotas').innerHTML = `Precio por transferencia · o <b>${mx} cuotas de ${money((pr + roundUp(pr * CONFIG.mercadoPago.recargo, 10)) / mx)}</b> con tarjeta`; }
+  $('#pmPrice').textContent = money(priceOf(p, calidad));
+  { const pr = priceOf(p, calidad), mx = CONFIG.mercadoPago.cuotasMax; $('#pmCuotas').innerHTML = `Precio por transferencia · o <b>${mx} cuotas de ${money((pr + roundUp(pr * CONFIG.mercadoPago.recargo, 10)) / mx)}</b> con tarjeta`; }
   $$('#pmCalidad .pill').forEach(b => b.classList.toggle('on', b.dataset.cal === calidad));
   $$('#pmColor .swatch').forEach(b => b.classList.toggle('on', b.dataset.color === color));
   $$('#pmTalle .pill').forEach(b => b.classList.toggle('on', b.dataset.talle === talle));
@@ -148,7 +157,7 @@ function syncProduct() {
 /* ---------- carrito ---------- */
 let cart = store.get('nx_cart', []);
 const saveCart = () => { store.set('nx_cart', cart); renderCart(); };
-const itemPrice = it => CONFIG.precios[it.tipo][it.calidad];
+const itemPrice = it => it.precio || CONFIG.precios[it.tipo][it.calidad];
 const subtotal = () => cart.reduce((s, it) => s + itemPrice(it) * it.qty, 0);
 const calLabel = (tipo, id) => (CONFIG.calidades[tipo].find(c => c.id === id) || {}).label || '';
 
@@ -159,7 +168,7 @@ function addToCart() {
   const key = [p.id, color, calidad, talle].join('|');
   const ex = cart.find(i => i.key === key);
   if (ex) ex.qty += qty;
-  else cart.push({ key, id: p.id, nombre: p.nombre, linea: p.linea || 'nx', tipo: p.tipo, color, calidad, talle, qty, img: p.imgs[color] });
+  else cart.push({ key, id: p.id, nombre: p.nombre, linea: p.linea || 'nx', tipo: p.tipo, color, calidad, talle, qty, img: p.imgs[color], ...(p.precio ? { precio: p.precio } : {}) });
   saveCart();
   closeOverlay('#productOverlay');
   const c = $('#cartCount'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
@@ -178,7 +187,7 @@ function renderCart() {
       <img src="${it.img}" alt="">
       <div>
         <h4>${tipoLabel[it.tipo]} ${it.nombre}</h4>
-        <p>${cap(it.color)} · Talle ${it.talle}${CONFIG.calidades[it.tipo].length > 1 ? ' · ' + calLabel(it.tipo, it.calidad) : ''}</p>
+        <p>${cap(it.color)} · Talle ${it.talle}${!it.precio && CONFIG.calidades[it.tipo].length > 1 ? ' · ' + calLabel(it.tipo, it.calidad) : ''}</p>
         <div class="qty"><button data-ci="${i}" data-d="-1" aria-label="Restar">−</button><input value="${it.qty}" readonly aria-label="Cantidad"><button data-ci="${i}" data-d="1" aria-label="Sumar">+</button></div>
       </div>
       <div class="citem-right"><b>${money(itemPrice(it) * it.qty)}</b><button class="rm" data-rm="${i}">Quitar</button></div>
@@ -312,7 +321,7 @@ function orderText(id, t) {
   const modo = getModo(), pago = getPago();
   const L = [];
   L.push(`🛒 NUEVO PEDIDO ${id} · NX JUTSU`, '');
-  cart.forEach(it => L.push(`• ${it.qty}x ${tipoLabel[it.tipo]} ${it.nombre} · ${cap(it.color)} · Talle ${it.talle}${CONFIG.calidades[it.tipo].length > 1 ? ' · ' + calLabel(it.tipo, it.calidad) : ''} — ${money(itemPrice(it) * it.qty)}`));
+  cart.forEach(it => L.push(`• ${it.qty}x ${tipoLabel[it.tipo]} ${it.nombre} · ${cap(it.color)} · Talle ${it.talle}${!it.precio && CONFIG.calidades[it.tipo].length > 1 ? ' · ' + calLabel(it.tipo, it.calidad) : ''} — ${money(itemPrice(it) * it.qty)}`));
   L.push('', `Subtotal: ${money(t.sub)}`);
   L.push(modo === 'retiro' ? 'Entrega: Retiro en Córdoba capital (gratis)' : `Envío Correo Argentino a ${modo}: ${money(t.envio)} (estimado)`);
   if (t.mp) L.push(`Recargo Mercado Pago ${CONFIG.mercadoPago.recargo * 100}%: ${money(t.recargo)}`);
@@ -463,4 +472,4 @@ $('#fProv').innerHTML = '<option value="">Elegí…</option>' + PROVINCIAS.map(p
 ['fNombre', 'fIg', 'fDni', 'fTel', 'fEmail', 'fProv', 'fCp', 'fLocalidad', 'fDir', 'fSuc'].forEach(id => { if (checkout[id]) $('#' + id).value = checkout[id]; });
 $$('.mp-pct').forEach(s => s.textContent = Math.round(CONFIG.mercadoPago.recargo * 100));
 $('#year').textContent = new Date().getFullYear();
-renderChips(); renderGrid(); renderCart(); goStep(0);
+renderNuevo(); renderChips(); renderGrid(); renderCart(); goStep(0);
