@@ -417,3 +417,15 @@ a.contact-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .cart-fab[hidden]{display:none}
 @keyframes fabIn{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (max-width:520px){.cart-fab{bottom:16px;padding:12px 18px;font-size:14px}}
+
+/* Sección Nuevo */
+.nuevo{padding:88px 0 0}
+.nuevo + .shop{padding-top:80px}
+.nuevo-box{display:grid;grid-template-columns:1fr 1.5fr;gap:44px;align-items:center;padding:40px;border:1px solid var(--line);border-radius:24px;background:radial-gradient(640px 340px at 0% 0%,rgba(215,38,61,.18),transparent 70%),var(--bg2)}
+.nuevo-tag{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;padding:6px 14px;border-radius:999px;margin-bottom:18px}
+.nuevo-txt h2{font-family:var(--display);font-weight:400;font-size:clamp(38px,4.4vw,58px);text-transform:uppercase;line-height:1;letter-spacing:.5px;margin-bottom:16px}
+.nuevo-txt p{color:var(--muted);font-size:16px;max-width:420px}
+.nuevo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.badge.new{left:auto;right:12px;background:var(--accent)}
+@media (max-width:860px){.nuevo{padding-top:64px}.nuevo-box{grid-template-columns:1fr;gap:28px;padding:24px}.nuevo-txt{text-align:center}.nuevo-txt p{margin:0 auto}}
+@media (max-width:520px){.nuevo-grid{gap:14px}.badge.new{top:auto;bottom:10px;right:10px}}
